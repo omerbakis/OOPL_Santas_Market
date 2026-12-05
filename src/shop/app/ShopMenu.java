@@ -21,9 +21,15 @@ public class ShopMenu {
     static void session(ConsoleInput in, User user) throws SQLException {
         while (true) {
             System.out.println(user.fullName() + "  |  " + term(user.role()));
+            System.out.println(msg("1 Katalog", "1 Catalog"));
             System.out.println(msg("0 Oturumu kapat", "0 Log out"));
-            int choice = in.range(msg("Seçim", "Choice"), 0, 0, null);
+            int choice = in.range(msg("Seçim", "Choice"), 0, 1, null);
             if (choice == 0) return;
+            try (Connection c = Database.open()) {
+                CatalogScreen.browse(in, c, user);
+            } catch (IllegalArgumentException cancel) {
+                System.out.println(cancel.getMessage());
+            }
         }
     }
 }
