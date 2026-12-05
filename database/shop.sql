@@ -72,5 +72,13 @@ INSERT INTO products(seller_id,name,name_en,category,product_condition,price,vat
     (4,'Tablet','Tablet','Electronics','new',335.00,20.00,23),
     (2,'Çoklayıcı','USB Hub','Electronics','second-hand',358.00,20.00,24);
 
+
+ALTER TABLE users ADD COLUMN seller_revision INT NOT NULL DEFAULT 0;
+CREATE TABLE seller_decisions (
+    decision_id INT PRIMARY KEY AUTO_INCREMENT, admin_id INT NOT NULL, applicant_id INT NOT NULL,
+    revision INT NOT NULL, undone BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY(admin_id) REFERENCES users(user_id), FOREIGN KEY(applicant_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 UPDATE users SET store_name='Kampüs Kırtasiye' WHERE user_id=2 AND username='sell' AND store_name IS NULL;
 UPDATE users SET store_name='Çarşı Market' WHERE user_id=4 AND username='sell2' AND store_name IS NULL;
