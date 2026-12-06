@@ -49,6 +49,8 @@ public class ShopMenu {
             if (user.role().equals("Customer")) System.out.println(msg("5 Satıcılığa başvur", "5 Apply to become a seller"));
             if (user.canReview()) System.out.println(msg("6 Kullanıcılar ve başvurular   7 Tüm ürünler   8 Başvuru kararı   9 Kararımı geri al", "6 Users and applications   7 All products   8 Review application   9 Undo decision"));
             System.out.println(msg("10 Profilimi düzenle   11 Profil değişikliğini geri al", "10 Edit my profile   11 Undo profile change"));
+            System.out.println(msg("16 Alış geçmişim", "16 My purchases"));
+            if (user.canSell()) System.out.println(msg("17 Satış geçmişim", "17 My sales"));
             System.out.println(msg("0 Oturumu kapat   /geri Vazgeç", "0 Log out   /back Cancel"));
             try {
                 int choice = in.number(msg("Seçim", "Choice"));
@@ -61,7 +63,7 @@ public class ShopMenu {
                         perform(in, c, user, choice);
                         c.commit();
                         in.showReceipt();
-                        Terminal.waitForMenu();
+                        if (choice != 16) Terminal.waitForMenu();
                     } catch (SQLException | RuntimeException error) {
                         try { c.rollback(); } catch (SQLException cleanup) { error.addSuppressed(cleanup); }
                         throw error;
@@ -130,6 +132,11 @@ public class ShopMenu {
                 CatalogScreen.remove(in, c, user);
             }
             case 15 -> CartScreen.checkout(in, c, user);
+            case 16 -> ReportScreen.purchases(in, c, user);
+            case 17 -> {
+                Database.require(user.canSell(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
+                ReportScreen.sales(in, c, user);
+            }
             default -> throw new IllegalArgumentException(msg("Listeden geçerli bir seçim girin.", "Choose a valid menu option."));
         }
     }
