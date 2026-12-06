@@ -23,10 +23,7 @@ public class Main {
         try {
             Terminal.page("Dil / Language");
             in.chooseLanguage();
-            if (ConsoleInput.interactive()) {
-                Animasyon.init();
-                try { Animasyon.acilis(); } finally { Animasyon.bitir(); }
-            }
+            Terminal.animate(true);
             String notice = null;
             while (true) {
                 Terminal.page(msg("Hoş geldiniz", "Welcome"));
@@ -90,7 +87,8 @@ public class Main {
             }
         } catch (NoSuchElementException end) {
             System.out.println(msg("Giriş akışı kapandı.", "Input closed."));
-
+        } finally {
+            Terminal.animate(false);
         }
     }
     /** Reads registration names until one is available.

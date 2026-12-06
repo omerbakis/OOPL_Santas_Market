@@ -81,7 +81,7 @@ public class ShopMenu {
                             throw error;
                         }
                     }
-                    System.out.println(result.description());
+                    Terminal.draw(result);
                 }
                 if (action.getKey() != 16) Terminal.waitForMenu();
             } catch (IllegalArgumentException error) {

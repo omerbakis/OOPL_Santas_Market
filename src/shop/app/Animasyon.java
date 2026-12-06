@@ -270,6 +270,61 @@ public final class Animasyon {
         waitUntil(start + 9_000_000_000L);
     }
 
+    // ---------- KAPANIS ----------
+
+    /** Prints the animated receipt and sends the cart off screen. */
+    public static void kapanis() {
+        long start = System.nanoTime();
+        frameDeadline = start;
+        sifirla();
+        cartX = STOP_X;
+        fiyat = "42.50 TL";
+        mesaj = msg("Teşekkürler, yine bekleriz!", "Thank you, visit again!");
+        ciz();
+        uyu(700);
+
+        // 1) Kasa fisi satir satir yazdirir
+        for (int k = 1; k <= receiptLines.length; k++) {
+            fisSatir = k;
+            ciz();
+            uyu(220);
+        }
+        uyu(900);
+
+        // 2) Fis alinir, sepet dolu halde duz devam edip sagdan cikar
+        fisSatir = 0;
+        fill = 3;
+        ciz();
+        uyu(300);
+
+        final int toplamAdim = 24;
+        barToplam = toplamAdim;
+        barEtiket = msg("Kapanıyor", "Closing");
+        hareket = true;
+        while (cartX < W) {
+            cartX += 2;
+            phase++;
+            barDolu = Math.max(0, toplamAdim * (W - cartX) / (W - STOP_X));
+            ciz();
+            uyu(60);
+        }
+        hareket = false;
+
+        // 3) Kasa kapanir
+        fiyat = msg("KAPALI", "CLOSED");
+        mesaj = null;
+        barToplam = 0;
+        titleHarf = APP_ADI.length();
+        veda = msg("Güle güle!", "Goodbye!");
+        for (int frame = 0; frame < 10; frame++) {
+            ciz();
+            uyu(60);
+        }
+        waitUntil(start + 6_000_000_000L);
+        out.print("\033[0m\033[2J\033[H");
+        out.flush();
+    }
+
     // ---------- HAREKET ----------
 
     /** Moves the cart towards the specified column.

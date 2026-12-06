@@ -117,4 +117,31 @@ public final class Terminal {
         panelRow(title, "36;1");
     }
 
+    /** Displays the wheel after the coupon has been committed.
+     * @param reward terms of the coupon actually awarded
+     */
+    static void draw(shop.order.CouponService.Reward reward) {
+        String percent = shop.ui.Language.msg("%10", "10%");
+        String fixed = "50 TL";
+        String[] slots = {percent, fixed, percent, fixed, percent, fixed};
+        String winner = reward.kind() == shop.order.CouponKind.PERCENT ? percent : fixed;
+        WheelAnimation.spin(slots, WheelAnimation.pickSlot(slots, winner), reward.description(), interactive());
+    }
+
+    /** Plays the shopping animation and prepares the terminal for input.
+     * @param opening true for the opening animation, false for the closing animation
+     */
+    public static void animate(boolean opening) {
+        if (!interactive()) return;
+        Animasyon.init();
+        try {
+            if (opening) {
+                Animasyon.acilis();
+            } else {
+                Animasyon.kapanis();
+            }
+        } finally {
+            Animasyon.bitir();
+        }
+    }
 }
