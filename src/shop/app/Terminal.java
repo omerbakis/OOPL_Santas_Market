@@ -39,6 +39,14 @@ public final class Terminal {
         masthead(title);
     }
 
+    /** Waits for the user before returning from the results screen. */
+    static void waitForMenu() {
+        if (interactive() && System.console().readLine("%s", shop.ui.Language.msg(
+                "Menüye dönmek için Enter'a basın. ", "Press Enter to return to the menu. ")) == null) {
+            throw new java.util.NoSuchElementException();
+        }
+    }
+
     /** Prints the market sign and the current page title.
      * @param title localized page title
      */

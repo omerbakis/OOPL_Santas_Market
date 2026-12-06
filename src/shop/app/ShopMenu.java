@@ -33,9 +33,18 @@ public class ShopMenu {
      */
     static void session(ConsoleInput in, User user) throws SQLException {
         while (true) {
-            try (Connection c = Database.open()) { user = AccountService.load(c, user.id()); }
-            Terminal.page(user.fullName() + "  |  " + term(user.role()));
+            String store = "";
+            try (Connection c = Database.open()) {
+                user = AccountService.load(c, user.id());
+                if (user.canSell()) {
+                    try (var ps = Database.prepare(c, "SELECT COALESCE(store_name,username) FROM users WHERE user_id=?", user.id()); var row = ps.executeQuery()) {
+                        if (row.next()) store = "  |  " + row.getString(1);
+                    }
+                }
+            }
+            Terminal.page(user.fullName() + "  |  " + term(user.role()) + store);
             System.out.println(msg("1 Katalog / arama", "1 Catalog / search"));
+            if (user.canSell()) System.out.println(msg("12 Ürün ekle   13 Ürün güncelle   14 Ürünü satıştan kaldır   24 Ürünlerim   25 Mağaza adı", "12 Add product   13 Edit product   14 Withdraw product   24 My products   25 Rename store"));
             if (user.role().equals("Customer")) System.out.println(msg("5 Satıcılığa başvur", "5 Apply to become a seller"));
             if (user.canReview()) System.out.println(msg("6 Kullanıcılar ve başvurular   7 Tüm ürünler   8 Başvuru kararı   9 Kararımı geri al", "6 Users and applications   7 All products   8 Review application   9 Undo decision"));
             System.out.println(msg("10 Profilimi düzenle   11 Profil değişikliğini geri al", "10 Edit my profile   11 Undo profile change"));
@@ -51,7 +60,7 @@ public class ShopMenu {
                         perform(in, c, user, choice);
                         c.commit();
                         in.showReceipt();
-                        if (ConsoleInput.interactive()) in.text(msg("Devam için Enter", "Enter to continue"));
+                        Terminal.waitForMenu();
                     } catch (SQLException | RuntimeException error) {
                         try { c.rollback(); } catch (SQLException cleanup) { error.addSuppressed(cleanup); }
                         throw error;
@@ -98,6 +107,23 @@ public class ShopMenu {
             }
             case 10 -> ProfileScreen.edit(in, c, user);
             case 11 -> ProfileScreen.undo(in, c, user);
+            case 12 -> {
+                Database.require(user.canSell(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
+                CatalogScreen.create(in, c, user);
+            }
+            case 25 -> {
+                shop.admin.SellerApplicationService.renameStore(c, user.id(), in.storeName(msg("Yeni mağaza adı", "New store name")));
+                in.receipt(msg("Mağaza adı güncellendi.", "Store renamed."));
+            }
+            case 24 -> CatalogScreen.own(c, user);
+            case 13 -> {
+                Database.require(user.canSell(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
+                CatalogScreen.edit(in, c, user);
+            }
+            case 14 -> {
+                Database.require(user.canSell(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
+                CatalogScreen.remove(in, c, user);
+            }
             default -> throw new IllegalArgumentException(msg("Listeden geçerli bir seçim girin.", "Choose a valid menu option."));
         }
     }

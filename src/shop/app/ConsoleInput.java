@@ -254,6 +254,21 @@ public class ConsoleInput {
                 msg("1–60 yazdırılabilir karakter girin.", "Enter 1–60 printable characters."));
     }
 
+    /** Reads a product price or tax rate.
+     * @param prompt field label
+     * @param current default value
+     * @param tax whether the value is a VAT percentage
+     * @return validated decimal
+     */
+    java.math.BigDecimal productAmount(String prompt, java.math.BigDecimal current, boolean tax) {
+        while (true) {
+            var value = decimal(prompt, current);
+            if (tax ? value.compareTo(java.math.BigDecimal.valueOf(100)) <= 0 : value.signum() > 0) return value;
+            System.out.println(tax ? msg("KDV 0–100 arasında olmalı.", "VAT must be between 0 and 100.")
+                    : msg("Fiyat sıfırdan büyük olmalı.", "Price must be positive."));
+        }
+    }
+
     /** Reads an integer within inclusive bounds.
      * @param prompt field label
      * @param min inclusive lower bound
@@ -327,6 +342,27 @@ public class ConsoleInput {
         if (current == null) return text(prompt);
         String value = text(prompt + " [" + current + "]");
         return value.isEmpty() ? current : value;
+    }
+
+    /** Reads a monetary amount using either a comma or a period as the decimal separator.
+     * @param prompt Input prompt.
+     * @return the amount entered by the user
+     */
+    public java.math.BigDecimal decimal(String prompt) {
+        return decimal(prompt, null);
+    }
+
+    /** Reads a monetary value with an optional default.
+     * @param current value retained when the user presses Enter
+     * @param prompt input prompt
+     * @return entered amount or the default
+     */
+    java.math.BigDecimal decimal(String prompt, java.math.BigDecimal current) {
+        while (true) {
+            String value = field(prompt + msg(" (ör. 125,50)", " (e.g. 125.50)"), current == null ? null : current.toPlainString());
+            if (value.matches("\\d{1,10}([.,]\\d{1,2})?")) return new java.math.BigDecimal(value.replace(',', '.'));
+            System.out.println(msg("Negatif olmayan, en fazla iki ondalıklı bir tutar girin.", "Enter a nonnegative amount with up to two decimal places."));
+        }
     }
 
     /** Receipt to display after the transaction commits. */

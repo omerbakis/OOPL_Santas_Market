@@ -21,17 +21,27 @@ public class Main {
         }
         ConsoleInput in = new ConsoleInput();
         try {
+            Terminal.page("Dil / Language");
             in.chooseLanguage();
             if (ConsoleInput.interactive()) {
                 Animasyon.init();
                 try { Animasyon.acilis(); } finally { Animasyon.bitir(); }
             }
+            String notice = null;
             while (true) {
-                System.out.println(msg("\nPAZAR  |  1 Giriş   2 Kayıt   0 Çıkış   /geri Vazgeç", "\nPAZAR  |  1 Log in   2 Register   0 Exit   /back Cancel"));
+                Terminal.page(msg("Hoş geldiniz", "Welcome"));
+                if (notice != null) { System.out.println(notice); notice = null; }
+                Terminal.openPanel();
+                Terminal.action(1, msg("Giriş yap", "Log in"));
+                Terminal.action(2, msg("Hesap oluştur", "Register"));
+                Terminal.divider();
+                Terminal.action(0, msg("Çıkış", "Exit"));
+                Terminal.closePanel();
                 try {
                     int choice = in.number(msg("Seçim", "Choice"));
                     if (choice == 0) break;
-                    if (choice != 1 && choice != 2) { System.out.println(msg("0, 1 veya 2 seçin.", "Choose 0, 1 or 2.")); continue; }
+                    if (choice != 1 && choice != 2) { notice = msg("0, 1 veya 2 seçin.", "Choose 0, 1 or 2."); continue; }
+                    Terminal.page(choice == 1 ? msg("Giriş yap", "Log in") : msg("Hesap oluştur", "Register"));
                     System.out.println(msg("Herhangi bir alanda /geri yazıp Enter ile ana menüye dönebilirsiniz.",
                             "Type /back and press Enter at any prompt to return to the main menu."));
                     if (choice == 2) System.out.println(msg(
@@ -53,7 +63,7 @@ public class Main {
                             System.out.println(msg("Bu kullanıcı adı alınmış.", "This username is taken."));
                             username = availableUsername(in);
                         }
-                        System.out.println(msg("Müşteri hesabı açıldı. Giriş yapabilirsiniz.", "Customer account created. You can now log in."));
+                        notice = msg("Müşteri hesabı açıldı. Giriş yapabilirsiniz.", "Customer account created. You can now log in.");
                         continue;
                     }
                     User user;
@@ -69,17 +79,18 @@ public class Main {
                     }
                     ShopMenu.session(in, user);
                 } catch (IllegalArgumentException error) {
-                    System.out.println("\u001b[31m" + error.getMessage() + "\u001b[0m");
+                    notice = error.getMessage();
                 } catch (SQLException error) {
-                    System.out.println("\u001b[31m" + ShopMenu.databaseMessage(error) + "\u001b[0m");
+                    notice = ShopMenu.databaseMessage(error);
                 } catch (NoSuchElementException end) {
                     throw end;
                 } catch (RuntimeException unexpected) {
-                    System.out.println(msg("İşlem tamamlanamadı. Yeniden giriş yapabilirsiniz.", "Could not complete the operation. You can log in again."));
+                    notice = msg("İşlem tamamlanamadı. Yeniden giriş yapabilirsiniz.", "Could not complete the operation. You can log in again.");
                 }
             }
         } catch (NoSuchElementException end) {
             System.out.println(msg("Giriş akışı kapandı.", "Input closed."));
+
         }
     }
     /** Reads registration names until one is available.
