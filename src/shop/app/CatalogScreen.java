@@ -13,6 +13,12 @@ final class CatalogScreen {
     /** Prevents instantiation of this utility class. */
     private CatalogScreen() {}
 
+    /** Prompts for an optional store filter.
+     * @param c database connection
+     * @param in session input
+     * @return selected store, or null for all stores
+     * @throws SQLException if the database operation fails
+     */
     private static CatalogService.Store selectStore(ConsoleInput in, Connection c) throws SQLException {
         var stores = CatalogService.stores(c);
         if (stores.isEmpty()) return null;
@@ -52,15 +58,24 @@ final class CatalogScreen {
             var store = selectStore(in, c);
             int categoryNumber = in.listed(msg("Kategori: 1 Ev  2 Kırtasiye  3 Elektronik (tümü için Enter)", "Category: 1 Home  2 Office  3 Electronics (Enter for all)"), java.util.List.of(1, 2, 3), 0, false);
             Category category = categoryNumber == 0 ? null : Category.values()[categoryNumber - 1];
-            int field = in.range(msg("Sırala: 1 Ad  2 KDV dahil fiyat", "Sort by: 1 Name  2 Price incl. VAT"), 1, 2, null);
+            int field = in.range(msg("Sırala: 1 Ad  2 KDV dahil fiyat  3 Puan", "Sort by: 1 Name  2 Price incl. VAT  3 Rating"), 1, 3, null);
             int direction = in.range(msg("1 Artan  2 Azalan", "1 Ascending  2 Descending"), 1, 2, null);
             var products = CatalogService.search(c, query, field, direction == 2, store, category);
+            Terminal.page(msg("Ürün kataloğu", "Product catalog"));
+            String sort = switch (field) {
+                case 1 -> msg("Ad", "Name");
+                case 2 -> msg("Fiyat", "Price");
+                default -> msg("Puan", "Rating");
+            };
+            System.out.println((store == null ? msg("Tüm mağazalar", "All stores") : store.name()) + " · " + sort + " · " + (direction == 1 ? msg("Artan", "Ascending") : msg("Azalan", "Descending")));
+            if (category != null) System.out.println(term(category.label()));
+            if (!query.isEmpty()) System.out.println(msg("Arama: ", "Search: ") + query);
             if (products.isEmpty()) {
                 System.out.println(msg("Eşleşen ürün yok.", "No matching products."));
                 if (query.isEmpty() && store == null && category == null) return;
                 continue;
             }
-            ConsoleTable table = new ConsoleTable("ID", msg("Ürün", "Product"), msg("Kategori", "Category"), msg("Durum", "Condition"), "Net TL", msg("KDV %", "VAT %"), msg("KDV dahil TL","Incl. VAT TL"), msg("Stok", "Stock"), msg("Mağaza", "Store"));
+            ConsoleTable table = new ConsoleTable("ID", msg("Ürün", "Product"), msg("Kategori", "Category"), msg("Durum", "Condition"), "Net TL", msg("KDV %", "VAT %"), msg("KDV dahil TL","Incl. VAT TL"), msg("Stok", "Stock"), msg("Mağaza", "Store"), msg("Puan", "Rating"));
             for (Product product : products) table.add(product.catalogCells());
             table.print();
             return;
@@ -133,6 +148,31 @@ final class CatalogScreen {
         if (id == 0) return;
         CatalogService.removeProduct(c, user.id(), id);
         in.receipt(msg("Ürün satıştan kaldırıldı.", "Product withdrawn."));
+    }
+
+    /** Prompts the user to rate a purchased product.
+     * @param in Terminal input for the session.
+     * @param c JDBC connection for the operation.
+     * @param user User object for the current session.
+     * @throws SQLException If the database operation fails.
+     */
+    static void rate(ConsoleInput in, Connection c, User user) throws SQLException {
+        String sql = "SELECT i.product_id," + msg("i.name", "COALESCE(i.name_en,i.name)")
+                + ",COALESCE(u.store_name,u.username),o.created_at,r.score FROM order_items i "
+                + "JOIN orders o ON o.order_id=i.order_id JOIN users u ON u.user_id=i.seller_id "
+                + "LEFT JOIN ratings r ON r.product_id=i.product_id AND r.user_id=o.buyer_id "
+                + "WHERE o.buyer_id=? AND o.status='DELIVERED' ORDER BY o.order_id DESC,i.product_id";
+        var ids = new java.util.HashSet<Integer>();
+        var table = new ConsoleTable("ID", msg("Ürün", "Product"), msg("Mağaza", "Store"), msg("Son alış", "Last purchase"), msg("Puanınız", "Your rating"));
+        try (var ps = Database.prepare(c, sql, user.id()); var rows = ps.executeQuery()) {
+            while (rows.next()) if (ids.add(rows.getInt(1))) table.add(rows.getInt(1), rows.getString(2),
+                    rows.getString(3), rows.getDate(4), java.util.Objects.toString(rows.getObject(5), "—"));
+        }
+        if (ids.isEmpty()) { System.out.println(msg("Puanlanabilecek alışverişiniz yok.", "No purchased products to rate.")); return; }
+        table.print();
+        int id = in.listed(msg("Satın alınan ürün ID", "Purchased product ID"), ids, null, false);
+        RatingService.rateProduct(c, user.id(), id, in.range(msg("Puan 1–5", "Rating 1–5"), 1, 5, null));
+        in.receipt(msg("Puan kaydedildi.", "Rating saved."));
     }
 
     /** Reads the fields shared by the product forms and saves the seller's changes.

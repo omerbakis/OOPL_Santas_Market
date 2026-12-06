@@ -24,10 +24,18 @@ public class CatalogService {
         return search(c, query, field, descending, null);
     }
 
-    /** Seller account and display name used by the catalog's store filter. */
+    /** Seller account and display name used by the catalog's store filter.
+     * @param id account or record ID
+     * @param name display name
+     * @param username seller username
+     */
     public record Store(int id, String name, String username) {}
 
-    /** Lists approved stores with active products in selection order. */
+    /** Lists approved stores with active products in selection order.
+     * @param c database connection
+     * @return stores available for selection
+     * @throws SQLException if the database operation fails
+     */
     public static List<Store> stores(Connection c) throws SQLException {
         String sql = "SELECT u.user_id,COALESCE(u.store_name,u.username) AS store_name,u.username FROM users u "
                 + "WHERE u.role='Seller' AND u.seller_status='APPROVED' "
@@ -40,7 +48,15 @@ public class CatalogService {
         return stores;
     }
 
-    /** Searches and sorts products in the selected store. A null store includes all stores. */
+    /** Searches and sorts products in the selected store. A null store includes all stores.
+     * @param c database connection
+     * @param descending true for descending order
+     * @param field sort field
+     * @param query product name search text
+     * @param store selected store, or null for all stores
+     * @return matching catalog entries in the requested order
+     * @throws SQLException if the database operation fails
+     */
     public static List<Product> search(Connection c, String query, int field, boolean descending, Store store) throws SQLException {
         return search(c, query, field, descending, store, null);
     }
@@ -59,13 +75,14 @@ public class CatalogService {
         String column = switch (field) {
             case 1 -> msg("p.name", "COALESCE(p.name_en,p.name)");
             case 2 -> "ROUND(p.price*(1+p.vat/100),2)";
+            case 3 -> "r.rating";
             default -> throw new IllegalArgumentException(msg("Geçerli sıralama alanını seçin.", "Choose a valid sort field."));
         };
-        String sql = "SELECT COALESCE(u.store_name,u.username) AS store_name,p.* FROM products p JOIN users u ON u.user_id=p.seller_id "
+        String sql = "SELECT COALESCE(u.store_name,u.username) AS store_name,p.*,r.rating FROM products p LEFT JOIN (SELECT product_id,ROUND(AVG(score),2) rating FROM ratings GROUP BY product_id) r ON r.product_id=p.product_id JOIN users u ON u.user_id=p.seller_id "
                 + "WHERE p.active AND u.role='Seller' AND u.seller_status='APPROVED' AND (LOCATE(?,p.name)>0 OR LOCATE(?,p.name_en)>0) "
                 + (store == null ? "" : "AND p.seller_id=? ")
                 + (category == null ? "" : "AND p.category=? ")
-                + "ORDER BY " + column + (descending ? " DESC" : " ASC") + ", p.product_id";
+                + "ORDER BY " + (field == 3 ? "r.rating IS NULL, " : "") + column + (descending ? " DESC" : " ASC") + ", p.product_id";
         List<Product> products = new ArrayList<>();
         List<Object> params = new ArrayList<>(List.of(query, query));
         if (store != null) params.add(store.id());
@@ -74,7 +91,7 @@ public class CatalogService {
             while (rows.next()) {
                 products.add(new Product(rows.getInt("product_id"), rows.getString("store_name"), msg(rows.getString("name"), Objects.requireNonNullElse(rows.getString("name_en"), rows.getString("name"))),
                         rows.getString("category"), rows.getString("product_condition"), rows.getBigDecimal("price"),
-                        rows.getBigDecimal("vat"), rows.getInt("stock")));
+                        rows.getBigDecimal("vat"), rows.getInt("stock"), rows.getBigDecimal("rating")));
             }
         }
         return products;
@@ -97,6 +114,7 @@ public class CatalogService {
      * @param price net price
      * @param vat VAT rate
      * @param stock stock shown to the user
+     * @param nameEn English product name
      */
     public record EditSnapshot(int id, String name, String nameEn, String category, String condition,
                                BigDecimal price, BigDecimal vat, int stock) {}
@@ -135,7 +153,19 @@ public class CatalogService {
         save(c, sellerId, shown, name, english, category, condition, price, vat, stock);
     }
 
-    /** Saves Turkish and English product names. A single supplied name is used for both languages. */
+    /** Saves Turkish and English product names. A single supplied name is used for both languages.
+     * @param c database connection
+     * @param category product category
+     * @param condition stored product condition
+     * @param name display name
+     * @param nameEn English product name
+     * @param price net unit price
+     * @param sellerId seller account ID
+     * @param shown snapshot shown to the seller, or null for a new product
+     * @param stock available units
+     * @param vat VAT percentage
+     * @throws SQLException if the database operation fails
+     */
     public static void save(Connection c, int sellerId, EditSnapshot shown, String name, String nameEn,
                             Category category, String condition, BigDecimal price, BigDecimal vat, int stock) throws SQLException {
         requireSeller(c, sellerId);

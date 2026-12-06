@@ -24,6 +24,8 @@ public final class Product {
     private final BigDecimal price;
     /** VAT rate as a percentage. */
     private final BigDecimal vat;
+    /** Average product rating. */
+    private final BigDecimal rating;
     /** Validates the catalog fields and constructs the product.
      * @param id Record ID.
      * @param storeName Store name displayed in the catalog.
@@ -33,8 +35,9 @@ public final class Product {
      * @param price Net unit price.
      * @param vat VAT rate as a percentage.
      * @param stock Number of units in stock.
+     * @param rating Average product rating.
      */
-    public Product(int id, String storeName, String name, String category, String condition, BigDecimal price, BigDecimal vat, int stock) {
+    public Product(int id, String storeName, String name, String category, String condition, BigDecimal price, BigDecimal vat, int stock, BigDecimal rating) {
         Database.require(price.signum() > 0 && stock >= 0, msg("Ürün fiyatı pozitif, stok sıfır veya üzeri olmalı.", "Price must be positive and stock cannot be negative."));
         this.id = id;
         this.storeName = storeName;
@@ -44,10 +47,12 @@ public final class Product {
         this.price = price;
         this.vat = vat;
         this.stock = stock;
+        this.rating = rating;
     }
-    /** @return product values in catalog column order */
+    /** Returns the catalog row in display order.
+     * @return product values in catalog column order */
     public Object[] catalogCells() {
-        return new Object[]{id, name, term(category), term(condition), price, vat, price.add(price.multiply(vat).movePointLeft(2)).setScale(2, java.math.RoundingMode.HALF_UP), stock, storeName};
+        return new Object[]{id, name, term(category), term(condition), price, vat, price.add(price.multiply(vat).movePointLeft(2)).setScale(2, java.math.RoundingMode.HALF_UP), stock, storeName, rating};
     }
 
     /** Formats the catalog entry as a single line of text.
@@ -55,7 +60,7 @@ public final class Product {
      */
     @Override
     public String toString() {
-        return String.format(msg("#%d  %s | %s | %s | %s TL + %%%s VAT | stok %d | mağaza %s", "#%d  %s | %s | %s | %s TL + %%%s VAT | stock %d | store %s"),
-                id, name, term(category), term(condition), price, vat, stock, storeName);
+        return String.format(msg("#%d  %s | %s | %s | %s TL + %%%s VAT | stok %d | mağaza %s | puan %s", "#%d  %s | %s | %s | %s TL + %%%s VAT | stock %d | store %s | rating %s"),
+                id, name, term(category), term(condition), price, vat, stock, storeName, rating == null ? msg("Henüz puan yok", "Not rated") : rating);
     }
 }

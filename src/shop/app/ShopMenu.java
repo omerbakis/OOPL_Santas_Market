@@ -43,7 +43,7 @@ public class ShopMenu {
                 }
             }
             Terminal.page(user.fullName() + "  |  " + term(user.role()) + store);
-            System.out.println(msg("1 Katalog / arama", "1 Catalog / search"));
+            System.out.println(msg("1 Katalog / arama   18 Satın aldığım ürüne puan ver", "1 Catalog / search   18 Rate purchased product"));
             if (user.canSell()) System.out.println(msg("12 Ürün ekle   13 Ürün güncelle   14 Ürünü satıştan kaldır   24 Ürünlerim   25 Mağaza adı", "12 Add product   13 Edit product   14 Withdraw product   24 My products   25 Rename store"));
             System.out.println(msg("2 Sepete ekle   3 Sepetten çıkar   4 Sepeti gör   23 Sepetteki adedi değiştir   15 COD ödeme", "2 Add to cart   3 Remove from cart   4 View cart   23 Change quantity   15 COD checkout"));
             if (user.role().equals("Customer")) System.out.println(msg("5 Satıcılığa başvur", "5 Apply to become a seller"));
@@ -137,6 +137,7 @@ public class ShopMenu {
                 Database.require(user.canSell(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
                 ReportScreen.sales(in, c, user);
             }
+            case 18 -> CatalogScreen.rate(in, c, user);
             default -> throw new IllegalArgumentException(msg("Listeden geçerli bir seçim girin.", "Choose a valid menu option."));
         }
     }
