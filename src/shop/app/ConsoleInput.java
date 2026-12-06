@@ -373,7 +373,7 @@ public class ConsoleInput {
     public void receipt(String message) { receipt = message; }
     /** Displays the receipt after commit and clears the pending message. */
     public void showReceipt() {
-        if (receipt != null) System.out.println(receipt);
+        if (receipt != null) System.out.println(System.lineSeparator() + "  ✓ " + receipt);
         receipt = null;
     }
 }

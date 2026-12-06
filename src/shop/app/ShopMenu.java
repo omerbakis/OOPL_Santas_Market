@@ -45,6 +45,7 @@ public class ShopMenu {
             Terminal.page(user.fullName() + "  |  " + term(user.role()) + store);
             System.out.println(msg("1 Katalog / arama", "1 Catalog / search"));
             if (user.canSell()) System.out.println(msg("12 Ürün ekle   13 Ürün güncelle   14 Ürünü satıştan kaldır   24 Ürünlerim   25 Mağaza adı", "12 Add product   13 Edit product   14 Withdraw product   24 My products   25 Rename store"));
+            System.out.println(msg("2 Sepete ekle   3 Sepetten çıkar   4 Sepeti gör   23 Sepetteki adedi değiştir   15 COD ödeme", "2 Add to cart   3 Remove from cart   4 View cart   23 Change quantity   15 COD checkout"));
             if (user.role().equals("Customer")) System.out.println(msg("5 Satıcılığa başvur", "5 Apply to become a seller"));
             if (user.canReview()) System.out.println(msg("6 Kullanıcılar ve başvurular   7 Tüm ürünler   8 Başvuru kararı   9 Kararımı geri al", "6 Users and applications   7 All products   8 Review application   9 Undo decision"));
             System.out.println(msg("10 Profilimi düzenle   11 Profil değişikliğini geri al", "10 Edit my profile   11 Undo profile change"));
@@ -55,8 +56,8 @@ public class ShopMenu {
                 try (Connection c = Database.open()) {
                     user = AccountService.load(c, user.id());
                     c.setAutoCommit(false);
+                    in.receipt(null);
                     try {
-                        in.receipt(null);
                         perform(in, c, user, choice);
                         c.commit();
                         in.showReceipt();
@@ -85,6 +86,10 @@ public class ShopMenu {
     private static void perform(ConsoleInput in, Connection c, User user, int choice) throws SQLException {
         switch (choice) {
             case 1 -> CatalogScreen.browse(in, c, user);
+            case 2 -> CartScreen.add(in, c, user);
+            case 3 -> CartScreen.remove(in, c, user);
+            case 23 -> CartScreen.quantity(in, c, user);
+            case 4 -> CartScreen.show(in, c, user);
             case 5 -> {
                 Database.require(user.role().equals("Customer"), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
                 AdminScreen.apply(in, c, user);
@@ -124,6 +129,7 @@ public class ShopMenu {
                 Database.require(user.canSell(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
                 CatalogScreen.remove(in, c, user);
             }
+            case 15 -> CartScreen.checkout(in, c, user);
             default -> throw new IllegalArgumentException(msg("Listeden geçerli bir seçim girin.", "Choose a valid menu option."));
         }
     }

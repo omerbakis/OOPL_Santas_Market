@@ -72,6 +72,11 @@ INSERT INTO products(seller_id,name,name_en,category,product_condition,price,vat
     (4,'Tablet','Tablet','Electronics','new',335.00,20.00,23),
     (2,'Çoklayıcı','USB Hub','Electronics','second-hand',358.00,20.00,24);
 
+CREATE TABLE cart_items (
+    user_id INT NOT NULL, product_id INT NOT NULL, quantity INT NOT NULL CHECK(quantity>0),
+    PRIMARY KEY(user_id,product_id), FOREIGN KEY(user_id) REFERENCES users(user_id),
+    FOREIGN KEY(product_id) REFERENCES products(product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE users ADD COLUMN seller_revision INT NOT NULL DEFAULT 0;
 CREATE TABLE seller_decisions (
@@ -83,6 +88,19 @@ CREATE TABLE seller_decisions (
 CREATE TABLE profile_changes (
     user_id INT PRIMARY KEY, name VARCHAR(60) NOT NULL, surname VARCHAR(60) NOT NULL, email VARCHAR(120) NOT NULL,
     FOREIGN KEY(user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY AUTO_INCREMENT, buyer_id INT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    payment ENUM('COD') NOT NULL DEFAULT 'COD', status ENUM('DELIVERED') NOT NULL DEFAULT 'DELIVERED',
+    net DECIMAL(40,2) NOT NULL, tax DECIMAL(40,2) NOT NULL, shipping DECIMAL(12,2) NOT NULL,
+    discount DECIMAL(40,2) NOT NULL, total DECIMAL(40,2) NOT NULL, FOREIGN KEY(buyer_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE order_items (
+    order_id INT NOT NULL, product_id INT NOT NULL, seller_id INT NOT NULL, name VARCHAR(100) NOT NULL, name_en VARCHAR(100) DEFAULT NULL,
+    quantity INT NOT NULL, price DECIMAL(12,2) NOT NULL, vat DECIMAL(5,2) NOT NULL,
+    PRIMARY KEY(order_id,product_id), FOREIGN KEY(order_id) REFERENCES orders(order_id),
+    FOREIGN KEY(product_id) REFERENCES products(product_id), FOREIGN KEY(seller_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 UPDATE users SET store_name='Kampüs Kırtasiye' WHERE user_id=2 AND username='sell' AND store_name IS NULL;
