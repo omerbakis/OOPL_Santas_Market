@@ -206,21 +206,22 @@ final class CartScreen {
         CouponService.list(c, user.id());
     }
 
-    /** Runs the coupon draw for the signed-in user.
+    /** Selects an eligible order for the signed-in user.
      * @param in Terminal input for the session.
      * @param c JDBC connection for the operation.
      * @param user User object for the current session.
      * @throws SQLException If the database operation fails.
+     * @return selected order ID or zero if no draw was requested
      */
-    static void claim(ConsoleInput in, Connection c, User user) throws SQLException {
+    static int selectDrawOrder(ConsoleInput in, Connection c, User user) throws SQLException {
         var rights = CouponService.listRights(c, user.id());
-        if (rights.isEmpty()) return;
+        if (rights.isEmpty()) return 0;
         int id;
         if (rights.size() == 1) {
             id = rights.get(0);
-            if (!in.confirm(msg("Çekiliş hakkı kullanılsın mı? #", "Use draw for order #") + id)) return;
+            if (!in.confirm(msg("Çekiliş hakkı kullanılsın mı? #", "Use draw for order #") + id)) return 0;
         } else id = in.listed(msg("Sipariş ID", "Order ID"), rights, null, false);
-        in.receipt(CouponService.claim(c, user.id(), id));
+        return id;
     }
     /** Displays the itemized checkout amounts and shipping qualification.
      * @param quote calculated cart totals and free-shipping information to display

@@ -42,4 +42,24 @@ final class ReportScreen {
     static void sales(ConsoleInput in, Connection c, User user) throws SQLException {
         HistoryService.sales(c, user.id());
     }
+
+    /** Shows the seller's sales statistics.
+     * @param in Terminal input for the session.
+     * @param c JDBC connection for the operation.
+     * @param user User object for the current session.
+     * @throws SQLException If the database operation fails.
+     */
+    static void sellerStats(ConsoleInput in, Connection c, User user) throws SQLException {
+        StatisticsService.forSeller(c, user.id());
+    }
+
+    /** Shows statistics for the entire shop.
+     * @param in Terminal input for the session.
+     * @param c JDBC connection for the operation.
+     * @param user User object for the current session.
+     * @throws SQLException If the database operation fails.
+     */
+    static void adminStats(ConsoleInput in, Connection c, User user) throws SQLException {
+        StatisticsService.forAdmin(c, user.id());
+    }
 }
