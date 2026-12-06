@@ -80,5 +80,10 @@ CREATE TABLE seller_decisions (
     FOREIGN KEY(admin_id) REFERENCES users(user_id), FOREIGN KEY(applicant_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE profile_changes (
+    user_id INT PRIMARY KEY, name VARCHAR(60) NOT NULL, surname VARCHAR(60) NOT NULL, email VARCHAR(120) NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 UPDATE users SET store_name='Kampüs Kırtasiye' WHERE user_id=2 AND username='sell' AND store_name IS NULL;
 UPDATE users SET store_name='Çarşı Market' WHERE user_id=4 AND username='sell2' AND store_name IS NULL;

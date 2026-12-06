@@ -71,4 +71,32 @@ public class AccountService {
             };
         }
     }
+
+    /** Saves the previous profile before updating the account.
+     * @param c JDBC connection for the operation.
+     * @param userId ID of the account performing the operation.
+     * @param name First name.
+     * @param surname Last name.
+     * @param email Email address.
+     * @throws SQLException If the database operation fails.
+     */
+    public static void updateProfile(Connection c, int userId, String name, String surname, String email) throws SQLException {
+        validateProfile(name, surname, email);
+        Database.require(Database.exists(c, "SELECT user_id FROM users WHERE user_id=? FOR UPDATE", userId), msg("Hesap bulunamadı.", "Account not found."));
+        Database.update(c, "DELETE FROM profile_changes WHERE user_id=?", userId);
+        Database.update(c, "INSERT INTO profile_changes SELECT user_id,name,surname,email FROM users WHERE user_id=?", userId);
+        Database.update(c, "UPDATE users SET name=?,surname=?,email=? WHERE user_id=?", name, surname, email, userId);
+    }
+    /** Restores the signed-in user's previous profile once.
+     * @param c JDBC connection for the operation.
+     * @param userId ID of the account performing the operation.
+     * @throws SQLException If the database operation fails.
+     */
+    public static void undoProfileChange(Connection c, int userId) throws SQLException {
+        Database.require(Database.exists(c, "SELECT user_id FROM users WHERE user_id=? FOR UPDATE", userId), msg("Hesap bulunamadı.", "Account not found."));
+        Database.require(Database.exists(c, "SELECT user_id FROM profile_changes WHERE user_id=?", userId), msg("Geri alınacak profil değişikliği yok.", "There are no profile changes to undo."));
+        Database.update(c, "UPDATE users u JOIN profile_changes p ON p.user_id=u.user_id "
+                + "SET u.name=p.name,u.surname=p.surname,u.email=p.email WHERE u.user_id=?", userId);
+        Database.update(c, "DELETE FROM profile_changes WHERE user_id=?", userId);
+    }
 }

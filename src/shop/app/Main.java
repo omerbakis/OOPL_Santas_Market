@@ -22,6 +22,10 @@ public class Main {
         ConsoleInput in = new ConsoleInput();
         try {
             in.chooseLanguage();
+            if (ConsoleInput.interactive()) {
+                Animasyon.init();
+                try { Animasyon.acilis(); } finally { Animasyon.bitir(); }
+            }
             while (true) {
                 System.out.println(msg("\nPAZAR  |  1 Giriş   2 Kayıt   0 Çıkış   /geri Vazgeç", "\nPAZAR  |  1 Log in   2 Register   0 Exit   /back Cancel"));
                 try {

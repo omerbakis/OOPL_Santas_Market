@@ -38,6 +38,7 @@ public class ShopMenu {
             System.out.println(msg("1 Katalog / arama", "1 Catalog / search"));
             if (user.role().equals("Customer")) System.out.println(msg("5 Satıcılığa başvur", "5 Apply to become a seller"));
             if (user.canReview()) System.out.println(msg("6 Kullanıcılar ve başvurular   7 Tüm ürünler   8 Başvuru kararı   9 Kararımı geri al", "6 Users and applications   7 All products   8 Review application   9 Undo decision"));
+            System.out.println(msg("10 Profilimi düzenle   11 Profil değişikliğini geri al", "10 Edit my profile   11 Undo profile change"));
             System.out.println(msg("0 Oturumu kapat   /geri Vazgeç", "0 Log out   /back Cancel"));
             try {
                 int choice = in.number(msg("Seçim", "Choice"));
@@ -95,6 +96,8 @@ public class ShopMenu {
                 Database.require(user.canReview(), msg("Bu işlem için yetkiniz yok.", "You do not have permission for this operation."));
                 AdminScreen.undo(in, c, user);
             }
+            case 10 -> ProfileScreen.edit(in, c, user);
+            case 11 -> ProfileScreen.undo(in, c, user);
             default -> throw new IllegalArgumentException(msg("Listeden geçerli bir seçim girin.", "Choose a valid menu option."));
         }
     }
