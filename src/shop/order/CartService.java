@@ -145,13 +145,21 @@ public class CartService {
      * @return the checkout totals
      */
     public static Quote quote(List<CartItem> lines) {
+        return quote(lines, BigDecimal.ZERO.setScale(2));
+    }
+
+    /** Applies the discount to the tax-inclusive subtotal before checking the free-shipping threshold.
+     * @param lines Cart lines to include in the calculation.
+     * @param discount Coupon discount.
+     * @return the totals after applying the discount and shipping charge
+     */
+    public static Quote quote(List<CartItem> lines, BigDecimal discount) {
         BigDecimal net = BigDecimal.ZERO.setScale(2), tax = BigDecimal.ZERO.setScale(2);
         for (CartItem line : lines) {
             Database.require(line.problem().isEmpty(), line.name() + " · " + line.problem());
             net = net.add(line.net());
             tax = tax.add(line.tax());
         }
-        BigDecimal discount = BigDecimal.ZERO.setScale(2);
         BigDecimal goods = net.add(tax).subtract(discount);
         BigDecimal shipping = lines.isEmpty() || goods.compareTo(FREE_SHIPPING) >= 0
                 ? BigDecimal.ZERO.setScale(2) : new BigDecimal("39.90");

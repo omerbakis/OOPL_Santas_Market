@@ -45,7 +45,7 @@ public class ShopMenu {
             Terminal.page(user.fullName() + "  |  " + term(user.role()) + store);
             System.out.println(msg("1 Katalog / arama   18 Satın aldığım ürüne puan ver", "1 Catalog / search   18 Rate purchased product"));
             if (user.canSell()) System.out.println(msg("12 Ürün ekle   13 Ürün güncelle   14 Ürünü satıştan kaldır   24 Ürünlerim   25 Mağaza adı", "12 Add product   13 Edit product   14 Withdraw product   24 My products   25 Rename store"));
-            System.out.println(msg("2 Sepete ekle   3 Sepetten çıkar   4 Sepeti gör   23 Sepetteki adedi değiştir   15 COD ödeme", "2 Add to cart   3 Remove from cart   4 View cart   23 Change quantity   15 COD checkout"));
+            System.out.println(msg("2 Sepete ekle   3 Sepetten çıkar   4 Sepeti gör   23 Sepetteki adedi değiştir   15 COD ödeme   19 Kuponlarım ve çekiliş haklarım   20 Kupon çekilişi", "2 Add to cart   3 Remove from cart   4 View cart   23 Change quantity   15 COD checkout   19 My coupons and eligible orders   20 Draw a coupon"));
             if (user.role().equals("Customer")) System.out.println(msg("5 Satıcılığa başvur", "5 Apply to become a seller"));
             if (user.canReview()) System.out.println(msg("6 Kullanıcılar ve başvurular   7 Tüm ürünler   8 Başvuru kararı   9 Kararımı geri al", "6 Users and applications   7 All products   8 Review application   9 Undo decision"));
             System.out.println(msg("10 Profilimi düzenle   11 Profil değişikliğini geri al", "10 Edit my profile   11 Undo profile change"));
@@ -138,6 +138,8 @@ public class ShopMenu {
                 ReportScreen.sales(in, c, user);
             }
             case 18 -> CatalogScreen.rate(in, c, user);
+            case 19 -> CartScreen.coupons(in, c, user);
+            case 20 -> CartScreen.claim(in, c, user);
             default -> throw new IllegalArgumentException(msg("Listeden geçerli bir seçim girin.", "Choose a valid menu option."));
         }
     }

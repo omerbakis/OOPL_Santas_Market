@@ -16,15 +16,18 @@ public class OrderService {
      * @param userId ID of the account performing the operation.
      * @param preview Cart snapshot shown to the user.
      * @param accepted Checkout totals approved by the user.
+     * @param couponId Coupon ID, or zero to check out without a coupon.
      * @return The new order ID.
      * @throws SQLException If the database operation fails.
      */
-    public static int checkout(Connection c, int userId, List<CartItem> preview, CartService.Quote accepted) throws SQLException {
+    public static int checkout(Connection c, int userId, List<CartItem> preview, CartService.Quote accepted, int couponId) throws SQLException {
         Database.require(!c.getAutoCommit(), msg("Ödeme için transaction gerekli.", "Checkout requires a transaction."));
         CartService.lockCart(c, userId);
         List<CartItem> lines = CartService.items(c, userId, true);
         Database.require(!lines.isEmpty(), msg("Sepet boş.", "Cart is empty."));
-        CartService.Quote quote = CartService.quote(lines);
+        CartService.Quote base = CartService.quote(lines);
+        var discount = CouponService.discount(c, userId, couponId, base.net().add(base.tax()), true);
+        CartService.Quote quote = CartService.quote(lines, discount);
         Database.require(lines.size() == preview.size() && quote.equals(accepted), msg("Sepet veya fiyat değişti. Tekrar inceleyip onaylayın.", "The cart or price has changed. Review and confirm again."));
         for (int i = 0; i < lines.size(); i++) {
             CartItem line = lines.get(i);
@@ -45,6 +48,10 @@ public class OrderService {
             Database.update(c, "INSERT INTO order_items(order_id,product_id,seller_id,name,name_en,quantity,price,vat) "
                     + "SELECT ?,product_id,seller_id,name,name_en,?,?,? FROM products WHERE product_id=?",
                     orderId, line.quantity(), line.price(), line.vat(), line.productId());
+        }
+        if (couponId != 0) {
+            int count = Database.update(c, "UPDATE coupons SET used_order=? WHERE coupon_id=? AND user_id=? AND used_order IS NULL", orderId, couponId, userId);
+            Database.require(count == 1, msg("Kupon artık kullanılamıyor.", "This coupon is no longer available."));
         }
         Database.update(c, "DELETE FROM cart_items WHERE user_id=?", userId);
         return orderId;

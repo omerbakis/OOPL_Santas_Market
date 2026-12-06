@@ -153,19 +153,74 @@ final class CartScreen {
      * @param c JDBC connection for the operation.
      * @param user User object for the current session.
      * @throws SQLException If the database operation fails.
+     * @return new order ID, or zero if the user declines
      */
-    static void checkout(ConsoleInput in, Connection c, User user) throws SQLException {
+    static int checkout(ConsoleInput in, Connection c, User user) throws SQLException {
         var lines = CartService.items(c, user.id(), false);
         Database.require(!lines.isEmpty(), msg("Sepet boş.", "Cart is empty."));
-        var quote = CartService.quote(lines);
+        var base = CartService.quote(lines);
+        System.out.println(msg("Kullanılabilir kuponlar", "Available coupons"));
+        var ids = new java.util.HashSet<Integer>();
+        var goods = base.net().add(base.tax());
+        boolean hasCoupons = false;
+        var coupons = new ConsoleTable("ID", msg("Tür", "Type"), msg("Değer", "Value"), msg("Alt sınır TL","Minimum TL"), msg("Bu sepette","On this cart"));
+        try (var ps = Database.prepare(c, "SELECT coupon_id,kind,amount,min_goods FROM coupons WHERE user_id=? AND used_order IS NULL ORDER BY coupon_id", user.id());
+             var rows = ps.executeQuery()) {
+            while (rows.next()) {
+                var kind = CouponKind.valueOf(rows.getString(2));
+                var amount = rows.getBigDecimal(3);
+                hasCoupons = true;
+                var minimum = rows.getBigDecimal(4);
+                var gap = minimum.subtract(goods);
+                if (gap.signum() <= 0) ids.add(rows.getInt(1));
+                coupons.add(rows.getInt(1), term(kind.name()), amount, minimum, gap.signum() > 0 ? gap + msg(" TL eksik", " TL short") : kind.discount(goods, amount) + msg(" TL indirim"," TL off"));
+            }
+        }
+        int couponId = 0;
+        if (hasCoupons) coupons.print();
+        if (ids.isEmpty()) System.out.println(msg("Kullanılabilir kupon yok.", "No available coupons."));
+        else {
+            couponId = in.listed(msg("Kullanılabilir kupon ID (kuponsuz: 0)", "Eligible coupon ID (0 for no coupon)"), ids, null, true);
+        }
+        var discount = CouponService.discount(c, user.id(), couponId, base.net().add(base.tax()), false);
+        var quote = CartService.quote(lines, discount);
         ConsoleTable table = new ConsoleTable(msg("Ürün", "Product"), msg("Durum", "Condition"), msg("Adet", "Qty"), msg("Net birim TL", "Net unit TL"), msg("Satır toplamı TL","Line total TL"));
         for (CartItem line : lines) table.add(line.name(), term(line.condition()), line.quantity(), line.price(), line.net().add(line.tax()));
         table.print();
         printQuote(quote);
         if (in.confirm(msg("Kapıda ödeme ile satın al?", "Confirm purchase with cash on delivery?"))) {
-            int order = OrderService.checkout(c, user.id(), lines, quote);
+            int order = OrderService.checkout(c, user.id(), lines, quote, couponId);
             in.receipt(msg("Sipariş #", "Order #") + order + msg(" | Kapıda ödeme | Teslim edildi", " | Cash on delivery | Delivered"));
+            return order;
         }
+        return 0;
+    }
+
+    /** Shows the user's coupons and eligible orders.
+     * @param in Terminal input for the session.
+     * @param c JDBC connection for the operation.
+     * @param user User object for the current session.
+     * @throws SQLException If the database operation fails.
+     */
+    static void coupons(ConsoleInput in, Connection c, User user) throws SQLException {
+        CouponService.list(c, user.id());
+    }
+
+    /** Runs the coupon draw for the signed-in user.
+     * @param in Terminal input for the session.
+     * @param c JDBC connection for the operation.
+     * @param user User object for the current session.
+     * @throws SQLException If the database operation fails.
+     */
+    static void claim(ConsoleInput in, Connection c, User user) throws SQLException {
+        var rights = CouponService.listRights(c, user.id());
+        if (rights.isEmpty()) return;
+        int id;
+        if (rights.size() == 1) {
+            id = rights.get(0);
+            if (!in.confirm(msg("Çekiliş hakkı kullanılsın mı? #", "Use draw for order #") + id)) return;
+        } else id = in.listed(msg("Sipariş ID", "Order ID"), rights, null, false);
+        in.receipt(CouponService.claim(c, user.id(), id));
     }
     /** Displays the itemized checkout amounts and shipping qualification.
      * @param quote calculated cart totals and free-shipping information to display

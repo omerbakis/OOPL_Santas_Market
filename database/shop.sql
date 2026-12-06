@@ -108,5 +108,12 @@ CREATE TABLE ratings (
     PRIMARY KEY(user_id,product_id), FOREIGN KEY(user_id) REFERENCES users(user_id), FOREIGN KEY(product_id) REFERENCES products(product_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE coupons (
+    coupon_id INT PRIMARY KEY AUTO_INCREMENT, user_id INT NOT NULL, source_order INT NOT NULL UNIQUE, used_order INT UNIQUE,
+    kind ENUM('PERCENT','FIXED') NOT NULL, amount DECIMAL(8,2) NOT NULL, min_goods DECIMAL(12,2) NOT NULL DEFAULT 0,
+    FOREIGN KEY(user_id) REFERENCES users(user_id), FOREIGN KEY(source_order) REFERENCES orders(order_id),
+    FOREIGN KEY(used_order) REFERENCES orders(order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 UPDATE users SET store_name='Kampüs Kırtasiye' WHERE user_id=2 AND username='sell' AND store_name IS NULL;
 UPDATE users SET store_name='Çarşı Market' WHERE user_id=4 AND username='sell2' AND store_name IS NULL;
